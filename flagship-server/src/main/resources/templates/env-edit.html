@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${flag.key()})}"></head>
+<body>
+<header th:replace="~{fragments :: header(${username})}"></header>
+<main>
+    <p><a th:href="@{/projects/{k}/flags/{f}(k=${project.key()},f=${flag.key()})}" th:text="'&larr; ' + ${flag.key()}">back</a></p>
+    <h1>Edit <span th:text="${envName}">PRODUCTION</span> of <span th:text="${flag.key()}">flag</span></h1>
+    <p class="note bad" th:if="${error}" th:text="${error}"></p>
+    <p class="note ok" th:if="${requireApproval and envName == 'PRODUCTION'}">
+        This project needs a second person's approval for production changes. A reason is required.
+    </p>
+
+    <form class="card"
+          th:action="@{/projects/{k}/flags/{f}/environments/{e}/edit(k=${project.key()},f=${flag.key()},e=${envName})}"
+          method="post">
+        <div class="hint">Saving replaces this environment's whole configuration. Available variations:
+            <strong th:text="${variationNames}">[on, off]</strong></div>
+
+        <label class="check">
+            <input type="checkbox" name="killSwitchOn" value="true" th:checked="${form.killSwitchOn()}">
+            Kill switch ON (everyone gets the "kill switch" variation below)
+        </label>
+
+        <label for="offVariation">Variation served when the kill switch is on</label>
+        <input id="offVariation" type="text" name="offVariation" th:value="${form.offVariation()}">
+
+        <label for="defaultVariation">Default variation</label>
+        <input id="defaultVariation" type="text" name="defaultVariation" th:value="${form.defaultVariation()}">
+
+        <label for="userTargets">User targets, one per line as userKey = variation</label>
+        <textarea id="userTargets" name="userTargets" th:text="${form.userTargets()}"></textarea>
+
+        <label for="rules">Rules (JSON array, checked in order, first match wins)</label>
+        <textarea id="rules" name="rules" style="min-height:12rem" th:text="${form.rules()}"></textarea>
+        <div class="hint">Example: <code>[{"id":"r1","variation":"on","condition":{"type":"condition","attribute":"country","operator":"IN","values":["BD","IN"]}}]</code>
+            Conditions can be nested with allOf and anyOf, and can reference a segment as {"type":"segment","key":"..."}.</div>
+
+        <label for="rolloutVariation">Percentage rollout: variation (leave both empty for no rollout)</label>
+        <input id="rolloutVariation" type="text" name="rolloutVariation" th:value="${form.rolloutVariation()}">
+        <label for="rolloutPercent">Percentage rollout: percent (0 to 100)</label>
+        <input id="rolloutPercent" type="text" name="rolloutPercent" th:value="${form.rolloutPercent()}">
+
+        <label for="reason">Reason</label>
+        <input id="reason" type="text" name="reason" maxlength="500" th:value="${form.reason()}">
+
+        <label for="applyAt">Apply at (UTC, optional; empty means now)</label>
+        <input id="applyAt" type="datetime-local" name="applyAt" th:value="${form.applyAt()}">
+
+        <p>
+            <button type="submit">Save changes</button>
+            <a th:href="@{/projects/{k}/flags/{f}(k=${project.key()},f=${flag.key()})}">Cancel</a>
+        </p>
+    </form>
+</main>
+</body>
+</html>

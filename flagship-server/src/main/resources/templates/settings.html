@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Settings')}"></head>
+<body>
+<header th:replace="~{fragments :: header(${username})}"></header>
+<main>
+    <p><a th:href="@{/projects/{k}(k=${project.key()})}" th:text="'&larr; ' + ${project.name()}">back</a></p>
+    <h1>Settings and members</h1>
+    <p class="note ok" th:if="${message}" th:text="${message}"></p>
+    <p class="note bad" th:if="${error}" th:text="${error}"></p>
+
+    <h2>Project settings</h2>
+    <div class="card">
+        <form th:if="${canAdmin}" th:action="@{/projects/{k}/settings(k=${project.key()})}" method="post">
+            <label class="check">
+                <input type="checkbox" name="requireApproval" value="true" th:checked="${requireApproval}">
+                Production changes need approval by a second person
+            </label>
+            <div class="hint">When on, a change to PRODUCTION becomes a change request. A reason is required, and the author cannot approve it.</div>
+            <p><button type="submit">Save settings</button></p>
+        </form>
+        <div th:unless="${canAdmin}">Production changes need approval by a second person:
+            <strong th:text="${requireApproval} ? 'yes' : 'no'">no</strong>
+            <div class="hint">Only a project ADMIN can change this.</div>
+        </div>
+    </div>
+
+    <h2>Members</h2>
+    <div class="hint">VIEWER reads. EDITOR changes flags and segments. APPROVER approves or rejects change requests. ADMIN also manages settings and members. A project always keeps at least one ADMIN.</div>
+    <table class="card">
+        <thead><tr><th>User</th><th>Role</th><th th:if="${canAdmin}"></th></tr></thead>
+        <tbody>
+        <tr th:each="m : ${members}">
+            <td th:text="${m.username()}">user</td>
+            <td><span class="badge" th:text="${m.role()}">VIEWER</span></td>
+            <td th:if="${canAdmin}">
+                <form class="inline" method="post"
+                      th:action="@{/projects/{k}/members(k=${project.key()})}">
+                    <input type="hidden" name="username" th:value="${m.username()}">
+                    <select name="role" style="width:auto">
+                        <option th:each="r : ${roles}" th:value="${r}" th:text="${r}"
+                                th:selected="${r.name() == m.role().name()}">VIEWER</option>
+                    </select>
+                    <button type="submit">Set role</button>
+                </form>
+                <form class="inline" method="post"
+                      th:action="@{/projects/{k}/members/{u}/remove(k=${project.key()},u=${m.username()})}">
+                    <button type="submit" class="link">Remove</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+    <form class="card" th:if="${canAdmin}" th:action="@{/projects/{k}/members(k=${project.key()})}" method="post">
+        <h2 style="margin-top:0">Add or change a member</h2>
+        <label for="username">Username (the person must already have an account)</label>
+        <input id="username" type="text" name="username" maxlength="50">
+        <label for="role">Role</label>
+        <select id="role" name="role">
+            <option th:each="r : ${roles}" th:value="${r}" th:text="${r}" th:selected="${r.name() == 'VIEWER'}">VIEWER</option>
+        </select>
+        <p><button type="submit">Add or change member</button></p>
+    </form>
+</main>
+</body>
+</html>

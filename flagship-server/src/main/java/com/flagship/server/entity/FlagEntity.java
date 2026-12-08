@@ -31,6 +31,11 @@ public class FlagEntity {
     @Column(name = "variations_json", nullable = false, length = 20000)
     private String variationsJson;
 
+    // The person responsible for the flag (shown in the stale-flag list). Flags from before this
+    // column existed have none, so it must be allowed to be empty.
+    @Column(name = "owner_name", length = 100)
+    private String owner;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -55,6 +60,9 @@ public class FlagEntity {
 
     public String getVariationsJson() { return variationsJson; }
     public void setVariationsJson(String variationsJson) { this.variationsJson = variationsJson; }
+
+    public String getOwner() { return owner; }
+    public void setOwner(String owner) { this.owner = owner; }
 
     public Instant getCreatedAt() { return createdAt; }
 }

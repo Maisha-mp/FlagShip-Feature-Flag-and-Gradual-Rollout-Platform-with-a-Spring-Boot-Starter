@@ -16,9 +16,19 @@
             <strong th:text="${requireApproval} ? 'yes' : 'no'">no</strong></div>
     </div>
 
+    <p>
+        <a th:href="@{/projects/{k}/change-requests(k=${project.key()})}">Change requests</a> &middot;
+        <a th:href="@{/projects/{k}/segments(k=${project.key()})}">Segments</a> &middot;
+        <a th:href="@{/projects/{k}/stale-flags(k=${project.key()})}">Stale flags</a> &middot;
+        <a th:href="@{/projects/{k}/settings(k=${project.key()})}">Settings and members</a>
+    </p>
+
     <h2>Flags</h2>
+    <p th:unless="${role == 'VIEWER'}">
+        <a class="button" th:href="@{/projects/{k}/new-flag(k=${project.key()})}">New flag</a>
+    </p>
     <div class="card muted" th:if="${flags.isEmpty()}">
-        This project has no flags yet. Creating flags in the web pages comes in part 2; for now use the API.
+        This project has no flags yet.
     </div>
     <table class="card" th:unless="${flags.isEmpty()}">
         <thead><tr><th>Key</th><th>Name</th><th>Type</th><th>Kill switch on in</th></tr></thead>

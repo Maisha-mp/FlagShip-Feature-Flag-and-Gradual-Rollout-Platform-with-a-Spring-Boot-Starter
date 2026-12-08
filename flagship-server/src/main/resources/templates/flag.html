@@ -17,6 +17,12 @@
                 <span th:text="${v.key} + ' = ' + ${v.value}">on = true</span>
             </span>
         </div>
+        <div>Owner: <strong th:text="${owner != null} ? ${owner} : 'no owner set'">alice</strong></div>
+        <form class="row" th:if="${canEdit}"
+              th:action="@{/projects/{k}/flags/{f}/owner(k=${project.key()},f=${flag.key()})}" method="post">
+            <input type="text" name="owner" maxlength="50" placeholder="Username of the new owner">
+            <button type="submit">Change owner</button>
+        </form>
         <div>Your role: <span class="badge" th:text="${role}">VIEWER</span></div>
         <div th:if="${requireApproval}" class="muted">
             This project needs a second person's approval for production changes. A reason is required.
@@ -35,6 +41,14 @@
         <div>User targets: <strong th:text="${ev.userTargets()}">0</strong>,
             rules: <strong th:text="${ev.rules()}">0</strong>,
             rollout: <strong th:text="${ev.rollout()}">none</strong></div>
+
+        <p>
+            <a th:href="@{/projects/{k}/flags/{f}/preview(k=${project.key()},f=${flag.key()})}">Test for a user</a> &middot;
+            <a th:href="@{/projects/{k}/flags/{f}/environments/{e}/history(k=${project.key()},f=${flag.key()},e=${ev.name()})}">Version history</a>
+            <span th:if="${canEdit}"> &middot;
+                <a th:href="@{/projects/{k}/flags/{f}/environments/{e}/edit(k=${project.key()},f=${flag.key()},e=${ev.name()})}">Edit this environment (targets, rules, rollout, schedule)</a>
+            </span>
+        </p>
 
         <form class="row" th:if="${canEdit}"
               th:action="@{/projects/{k}/flags/{f}/environments/{e}/kill-switch(k=${project.key()},f=${flag.key()},e=${ev.name()})}"

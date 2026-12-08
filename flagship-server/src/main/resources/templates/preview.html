@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Test for a user')}"></head>
+<body>
+<header th:replace="~{fragments :: header(${username})}"></header>
+<main>
+    <p><a th:href="@{/projects/{k}/flags/{f}(k=${project.key()},f=${flag.key()})}" th:text="'&larr; ' + ${flag.key()}">back</a></p>
+    <h1>Test <span th:text="${flag.key()}">flag</span> for a user</h1>
+    <p class="note bad" th:if="${error}" th:text="${error}"></p>
+    <p class="muted">Shows what one user would get right now. It uses the same evaluation code as the applications.
+        Nothing is changed or recorded.</p>
+
+    <form class="card" method="post"
+          th:action="@{/projects/{k}/flags/{f}/preview(k=${project.key()},f=${flag.key()})}">
+        <label for="env">Environment</label>
+        <select id="env" name="env">
+            <option th:each="e : ${envs}" th:value="${e}" th:text="${e}"
+                    th:selected="${e.name() == form.env()}">PRODUCTION</option>
+        </select>
+
+        <label for="userKey">User key</label>
+        <input id="userKey" type="text" name="userKey" maxlength="200" placeholder="user-1"
+               th:value="${form.userKey()}">
+
+        <label for="attributes">Attributes, one per line as name = value (optional)</label>
+        <textarea id="attributes" name="attributes" th:text="${form.attributes()}"></textarea>
+        <div class="hint">For example <code>country = BD</code>. true and false are booleans, plain numbers are numbers,
+            everything else is text. Put a value in double quotes to force text, e.g. <code>zip = "01234"</code>.</div>
+
+        <p><button type="submit">Evaluate</button></p>
+    </form>
+
+    <div class="card" th:if="${rows != null}">
+        <h2 style="margin-top:0">Result for <span th:text="${form.userKey()}">user</span>
+            in <span th:text="${form.env()}">PRODUCTION</span></h2>
+        <div th:each="r : ${rows}">
+            <span class="muted" th:text="${r.name()}">field</span>:
+            <strong th:text="${r.value()}">value</strong>
+        </div>
+    </div>
+</main>
+</body>
+</html>

@@ -101,6 +101,7 @@ public class FlagService {
         flag.setProject(project);
         flag.setKey(req.key());
         flag.setName(req.name());
+        flag.setOwner(info.author());   // the creator owns the flag until someone changes it
         flag.setType(req.type());
         flag.setVariationsJson(converter.variationsToJson(variations));
         flags.save(flag);

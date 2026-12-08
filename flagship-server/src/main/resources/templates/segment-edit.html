@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Segment')}"></head>
+<body>
+<header th:replace="~{fragments :: header(${username})}"></header>
+<main>
+    <p><a th:href="@{/projects/{k}/segments(k=${project.key()})}">&larr; Segments</a></p>
+    <h1 th:text="${form.creating()} ? 'New segment' : 'Edit segment'">Segment</h1>
+    <p class="note bad" th:if="${error}" th:text="${error}"></p>
+
+    <form class="card" th:action="@{/projects/{k}/segments(k=${project.key()})}" method="post">
+        <input type="hidden" name="creating" th:value="${form.creating()}">
+
+        <label for="segmentKey">Key (lowercase letters, digits, single dashes)</label>
+        <input id="segmentKey" type="text" name="segmentKey" maxlength="100" placeholder="south-asia"
+               th:value="${form.key()}" th:readonly="${!form.creating()}">
+
+        <label for="name">Name</label>
+        <input id="name" type="text" name="name" maxlength="200" placeholder="South Asia"
+               th:value="${form.name()}">
+
+        <label for="condition">Condition (one JSON object)</label>
+        <textarea id="condition" name="condition" style="min-height:10rem" th:text="${form.condition()}"></textarea>
+        <div class="hint">A single condition, for example
+            <code>{"type":"condition","attribute":"country","operator":"IN","values":["BD","IN"]}</code>,
+            or an allOf / anyOf group of conditions. A segment cannot use another segment.</div>
+
+        <p>
+            <button type="submit">Save segment</button>
+            <a th:href="@{/projects/{k}/segments(k=${project.key()})}">Cancel</a>
+        </p>
+    </form>
+</main>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Stale flags')}"></head>
+<body>
+<header th:replace="~{fragments :: header(${username})}"></header>
+<main>
+    <p><a th:href="@{/projects/{k}(k=${project.key()})}" th:text="'&larr; ' + ${project.name()}">back</a></p>
+    <h1>Stale flags</h1>
+
+    <p class="muted">A flag is stale when no application evaluated it for
+        <strong th:text="${report.unusedDays()}">30</strong> days, or when it has been fully rolled out in PRODUCTION
+        (kill switch off, rollout at 100%) for <strong th:text="${report.rolledOutDays()}">14</strong> days.
+        Until applications report their flag usage, a flag counts as unused from the day it was created.
+        Ask the owner whether the flag can be removed.</p>
+
+    <div class="card muted" th:if="${report.flags().isEmpty()}">No stale flags.</div>
+    <table class="card" th:unless="${report.flags().isEmpty()}">
+        <thead><tr><th>Flag</th><th>Owner</th><th>Why it is stale</th></tr></thead>
+        <tbody>
+        <tr th:each="f : ${report.flags()}">
+            <td>
+                <a th:href="@{/projects/{k}/flags/{f}(k=${project.key()},f=${f.key()})}" th:text="${f.key()}">key</a>
+                <div class="muted" th:text="${f.name()}">name</div>
+            </td>
+            <td th:text="${f.owner() != null} ? ${f.owner()} : 'no owner set'">owner</td>
+            <td>
+                <div th:each="r : ${f.reasons()}">
+                    <span th:if="${r == 'NOT_EVALUATED'}"
+                          th:text="'not evaluated for ' + ${report.unusedDays()} + ' days'">not evaluated</span>
+                    <span th:if="${r == 'FULLY_ROLLED_OUT'}"
+                          th:text="'fully rolled out in PRODUCTION since ' + ${f.fullyRolledOutSince()}">rolled out</span>
+                </div>
+                <div class="muted" th:if="${f.lastEvaluatedAt() != null}"
+                     th:text="'last evaluated ' + ${f.lastEvaluatedAt()}">last evaluated</div>
+                <div class="muted" th:if="${f.lastEvaluatedAt() == null}"
+                     th:text="'no usage reported yet, created ' + ${f.createdAt()}">no usage</div>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

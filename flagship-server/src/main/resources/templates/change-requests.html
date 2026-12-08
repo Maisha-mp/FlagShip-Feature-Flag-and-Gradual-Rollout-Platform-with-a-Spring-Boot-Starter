@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Change requests')}"></head>
+<body>
+<header th:replace="~{fragments :: header(${username})}"></header>
+<main>
+    <p><a th:href="@{/projects/{k}(k=${project.key()})}" th:text="'&larr; ' + ${project.name()}">back</a></p>
+    <h1>Change requests</h1>
+    <p class="note ok" th:if="${message}" th:text="${message}"></p>
+    <p class="note bad" th:if="${error}" th:text="${error}"></p>
+
+    <p class="muted">A change waits here when production changes need a second person, or when it is scheduled for later.
+        The author of a request cannot decide it. Only the author can cancel it.</p>
+
+    <p>Show:
+        <a th:href="@{/projects/{k}/change-requests(k=${project.key()})}">all</a>
+        <span th:each="s : ${statuses}"> &middot;
+            <a th:href="@{/projects/{k}/change-requests(k=${project.key()},status=${s})}" th:text="${s}">STATUS</a>
+        </span>
+    </p>
+    <p class="muted" th:if="${status != null}" th:text="'Showing only: ' + ${status}">Showing only</p>
+
+    <div class="card muted" th:if="${requests.isEmpty()}">No change requests here.</div>
+    <table class="card" th:unless="${requests.isEmpty()}">
+        <thead>
+        <tr><th>#</th><th>Flag</th><th>Status</th><th>Who and why</th><th>Timing</th><th>Details and actions</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="c : ${requests}">
+            <td th:text="${c.id()}">1</td>
+            <td>
+                <a th:href="@{/projects/{k}/flags/{f}(k=${project.key()},f=${c.flagKey()})}" th:text="${c.flagKey()}">flag</a>
+                <div class="muted" th:text="${c.environment()}">PRODUCTION</div>
+            </td>
+            <td><span class="badge" th:text="${c.status()}">PENDING_APPROVAL</span></td>
+            <td>
+                <div th:text="${c.author()}">author</div>
+                <div class="muted" th:text="${c.reason()}">reason</div>
+            </td>
+            <td>
+                <div class="muted" th:text="'created ' + ${c.createdAt()}">created</div>
+                <div th:if="${c.applyAt() != null}" th:text="'apply at ' + ${c.applyAt()} + ' (UTC)'">apply at</div>
+                <div th:if="${c.decidedBy() != null}" th:text="'decided by ' + ${c.decidedBy()}">decided</div>
+                <div th:if="${c.decisionNote() != null}" th:text="'note: ' + ${c.decisionNote()}">note</div>
+                <div th:if="${c.appliedVersion() != null}" th:text="'applied as version ' + ${c.appliedVersion()}">applied</div>
+                <div th:if="${c.failureMessage() != null}" th:text="'failed: ' + ${c.failureMessage()}">failed</div>
+            </td>
+            <td>
+                <details th:if="${!c.changes().isEmpty()}">
+                    <summary th:text="'What would change (' + ${c.changes().size()} + ')'">What would change</summary>
+                    <ul>
+                        <li th:each="d : ${c.changes()}">
+                            <span class="badge" th:text="${d.kind()}">CHANGED</span>
+                            <code th:text="${d.field()}">field</code>
+                            <span th:if="${d.before() != null}">from <code style="word-break:break-all" th:text="${d.before()}">a</code></span>
+                            <span th:if="${d.after() != null}">to <code style="word-break:break-all" th:text="${d.after()}">b</code></span>
+                        </li>
+                    </ul>
+                </details>
+
+                <form class="inline" method="post"
+                      th:if="${canApprove and c.status().name() == 'PENDING_APPROVAL' and c.author() != username}"
+                      th:action="@{/projects/{k}/change-requests/{id}/approve(k=${project.key()},id=${c.id()})}">
+                    <button type="submit">Approve</button>
+                </form>
+                <div class="muted"
+                     th:if="${canApprove and c.status().name() == 'PENDING_APPROVAL' and c.author() == username}">
+                    You made this request, so a second person must decide it.
+                </div>
+                <form class="row" method="post"
+                      th:if="${canApprove and c.status().name() == 'PENDING_APPROVAL'}"
+                      th:action="@{/projects/{k}/change-requests/{id}/reject(k=${project.key()},id=${c.id()})}">
+                    <input type="text" name="note" maxlength="500" placeholder="Note (optional)">
+                    <button type="submit">Reject</button>
+                </form>
+                <form class="inline" method="post"
+                      th:if="${canEdit and c.author() == username and (c.status().name() == 'PENDING_APPROVAL' or c.status().name() == 'SCHEDULED')}"
+                      th:action="@{/projects/{k}/change-requests/{id}/cancel(k=${project.key()},id=${c.id()})}">
+                    <button type="submit" class="link">Cancel request</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

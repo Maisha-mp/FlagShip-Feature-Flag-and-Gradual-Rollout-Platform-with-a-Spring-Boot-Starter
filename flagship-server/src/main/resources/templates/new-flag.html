@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('New flag')}"></head>
+<body>
+<header th:replace="~{fragments :: header(${username})}"></header>
+<main>
+    <p><a th:href="@{/projects/{k}(k=${project.key()})}" th:text="'&larr; ' + ${project.name()}">back</a></p>
+    <h1>New flag</h1>
+    <p class="note bad" th:if="${error}" th:text="${error}"></p>
+
+    <form class="card" th:action="@{/projects/{k}/flags(k=${project.key()})}" method="post">
+        <label for="flagKey">Key (lowercase letters, digits, single dashes)</label>
+        <input id="flagKey" type="text" name="flagKey" maxlength="100" placeholder="new-checkout"
+               th:value="${form.flagKey()}">
+
+        <label for="name">Name</label>
+        <input id="name" type="text" name="name" maxlength="200" placeholder="New checkout"
+               th:value="${form.name()}">
+
+        <label for="type">Type</label>
+        <select id="type" name="type">
+            <option th:each="t : ${types}" th:value="${t}" th:text="${t}"
+                    th:selected="${t.name() == form.type()}">BOOLEAN</option>
+        </select>
+
+        <label for="variations">Variations, one per line as name = value</label>
+        <textarea id="variations" name="variations" th:text="${form.variations()}"></textarea>
+        <div class="hint">BOOLEAN: true or false. STRING: plain text. NUMBER: 5 or 0.25. JSON: an object or array, for example  theme = {"color":"blue"}</div>
+
+        <label for="defaultVariation">Default variation (served when nothing else matches)</label>
+        <input id="defaultVariation" type="text" name="defaultVariation" th:value="${form.defaultVariation()}">
+
+        <label for="offVariation">Variation served when the kill switch is on</label>
+        <input id="offVariation" type="text" name="offVariation" th:value="${form.offVariation()}">
+
+        <label for="reason">Reason (optional)</label>
+        <input id="reason" type="text" name="reason" maxlength="500" th:value="${form.reason()}">
+
+        <div class="hint">The flag is created in DEVELOPMENT, STAGING and PRODUCTION with the kill switch off, no targets, no rules and no rollout. Edit each environment afterwards.</div>
+        <p><button type="submit">Create flag</button></p>
+    </form>
+</main>
+</body>
+</html>

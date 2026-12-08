@@ -9,6 +9,7 @@ import com.flagship.server.change.ChangeInfo;
 import com.flagship.server.entity.Project;
 import com.flagship.server.entity.ProjectRole;
 import com.flagship.server.repository.ProjectRepository;
+import com.flagship.server.service.FlagHygieneService;
 import com.flagship.server.service.FlagService;
 import com.flagship.server.service.MemberService;
 import com.flagship.server.service.Outcome;
@@ -43,13 +44,15 @@ public class ProjectPagesController {
     private final ProjectRepository projects;
     private final MemberService members;
     private final FlagService flags;
+    private final FlagHygieneService hygiene;
     private final UiAccess access;
 
     public ProjectPagesController(ProjectRepository projects, MemberService members, FlagService flags,
-                                  UiAccess access) {
+                                  FlagHygieneService hygiene, UiAccess access) {
         this.projects = projects;
         this.members = members;
         this.flags = flags;
+        this.hygiene = hygiene;
         this.access = access;
     }
 
@@ -120,6 +123,7 @@ public class ProjectPagesController {
         model.addAttribute("username", auth.getName());
         model.addAttribute("project", ProjectResponse.from(project));
         model.addAttribute("flag", flag);
+        model.addAttribute("owner", hygiene.ownerOf(key, flagKey));
         model.addAttribute("envs", envs);
         model.addAttribute("role", role.name());
         model.addAttribute("canEdit", role.atLeast(ProjectRole.EDITOR));

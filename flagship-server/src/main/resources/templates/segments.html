@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Segments')}"></head>
+<body>
+<header th:replace="~{fragments :: header(${username})}"></header>
+<main>
+    <p><a th:href="@{/projects/{k}(k=${project.key()})}" th:text="'&larr; ' + ${project.name()}">back</a></p>
+    <h1>Segments</h1>
+    <p class="note ok" th:if="${message}" th:text="${message}"></p>
+    <p class="note bad" th:if="${error}" th:text="${error}"></p>
+
+    <p class="muted">A segment is a named condition that many flags can reuse, for example "south-asia" for
+        country IN [BD, IN]. A rule refers to it as <code>{"type":"segment","key":"south-asia"}</code>.
+        Changing a segment takes effect at once in every flag that uses it.</p>
+
+    <p th:if="${canEdit}">
+        <a class="button" th:href="@{/projects/{k}/segments/new(k=${project.key()})}">New segment</a>
+    </p>
+
+    <div class="card muted" th:if="${segments.isEmpty()}">This project has no segments yet.</div>
+    <table class="card" th:unless="${segments.isEmpty()}">
+        <thead>
+        <tr><th>Key</th><th>Name</th><th>Condition</th><th>Updated</th><th th:if="${canEdit}"></th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="s : ${segments}">
+            <td th:text="${s.key()}">key</td>
+            <td th:text="${s.name()}">name</td>
+            <td><code style="word-break:break-all" th:text="${s.condition()}">{}</code></td>
+            <td th:text="${s.updatedAt()}">time</td>
+            <td th:if="${canEdit}">
+                <a th:href="@{/projects/{k}/segments/{s}/edit(k=${project.key()},s=${s.key()})}">Edit</a>
+                <form class="inline" method="post"
+                      th:action="@{/projects/{k}/segments/{s}/delete(k=${project.key()},s=${s.key()})}">
+                    <button type="submit" class="link">Delete</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>

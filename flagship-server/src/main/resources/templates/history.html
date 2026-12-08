@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('History')}"></head>
+<body>
+<header th:replace="~{fragments :: header(${username})}"></header>
+<main>
+    <p><a th:href="@{/projects/{k}/flags/{f}(k=${project.key()},f=${flag.key()})}" th:text="'&larr; ' + ${flag.key()}">back</a></p>
+    <h1>History of <span th:text="${flag.key()}">flag</span> in <span th:text="${envName}">PRODUCTION</span></h1>
+    <p class="note ok" th:if="${message}" th:text="${message}"></p>
+    <p class="note bad" th:if="${error}" th:text="${error}"></p>
+    <p class="muted" th:if="${requireApproval and envName == 'PRODUCTION'}">
+        This project needs a second person's approval for production changes, so putting back an old version here creates a change request.
+    </p>
+
+    <h2>Compare two versions</h2>
+    <form class="card row" method="get"
+          th:action="@{/projects/{k}/flags/{f}/environments/{e}/history(k=${project.key()},f=${flag.key()},e=${envName})}">
+        <label for="from" style="margin:0">From</label>
+        <select id="from" name="from" style="width:auto">
+            <option th:each="r : ${rows}" th:value="${r.version()}" th:text="'version ' + ${r.version()}">1</option>
+        </select>
+        <label for="to" style="margin:0">to</label>
+        <select id="to" name="to" style="width:auto">
+            <option th:each="r : ${rows}" th:value="${r.version()}" th:text="'version ' + ${r.version()}">2</option>
+        </select>
+        <button type="submit">Compare</button>
+    </form>
+
+    <div class="card" th:if="${compare != null}">
+        <h2 style="margin-top:0" th:text="'Changes from version ' + ${compare.from()} + ' to version ' + ${compare.to()}">Changes</h2>
+        <div class="muted" th:if="${compare.changes().isEmpty()}">No differences.</div>
+        <ul th:unless="${compare.changes().isEmpty()}">
+            <li th:each="d : ${compare.changes()}">
+                <span class="badge" th:text="${d.kind()}">CHANGED</span>
+                <code th:text="${d.field()}">field</code>
+                <span th:if="${d.before() != null}">from <code style="word-break:break-all" th:text="${d.before()}">a</code></span>
+                <span th:if="${d.after() != null}">to <code style="word-break:break-all" th:text="${d.after()}">b</code></span>
+            </li>
+        </ul>
+    </div>
+
+    <h2>Versions, newest first</h2>
+    <div class="card muted" th:if="${rows.isEmpty()}">This environment has no saved versions yet.</div>
+    <table class="card" th:unless="${rows.isEmpty()}">
+        <thead>
+        <tr><th>Version</th><th>Who and why</th><th>When</th><th>What changed</th><th th:if="${canEdit}"></th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="r : ${rows}">
+            <td>
+                <strong th:text="${r.version()}">1</strong>
+                <span class="badge" th:if="${r.current()}">current</span>
+                <span class="badge" th:if="${r.restoredFrom() != null}"
+                      th:text="'copy of version ' + ${r.restoredFrom()}">copy</span>
+            </td>
+            <td>
+                <div th:text="${r.author()}">author</div>
+                <div class="muted" th:text="${r.reason()}">reason</div>
+            </td>
+            <td th:text="${r.createdAt()}">time</td>
+            <td>
+                <span class="muted" th:if="${r.initial()}">first version</span>
+                <span class="muted" th:if="${!r.initial() and r.changes().isEmpty()}">no difference</span>
+                <ul th:if="${!r.changes().isEmpty()}" style="margin:0;padding-left:1.1rem">
+                    <li th:each="d : ${r.changes()}">
+                        <span class="badge" th:text="${d.kind()}">CHANGED</span>
+                        <code th:text="${d.field()}">field</code>
+                        <span th:if="${d.before() != null}">from <code style="word-break:break-all" th:text="${d.before()}">a</code></span>
+                        <span th:if="${d.after() != null}">to <code style="word-break:break-all" th:text="${d.after()}">b</code></span>
+                    </li>
+                </ul>
+            </td>
+            <td th:if="${canEdit}">
+                <form class="inline" method="post" th:unless="${r.current()}"
+                      th:action="@{/projects/{k}/flags/{f}/environments/{e}/versions/{v}/restore(k=${project.key()},f=${flag.key()},e=${envName},v=${r.version()})}">
+                    <input type="text" name="reason" maxlength="500" placeholder="Reason" style="width:10rem">
+                    <button type="submit">Restore</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+</body>
+</html>
