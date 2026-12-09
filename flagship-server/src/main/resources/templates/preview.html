@@ -4,7 +4,7 @@
 <body>
 <header th:replace="~{fragments :: header(${username})}"></header>
 <main>
-    <p><a th:href="@{/projects/{k}/flags/{f}(k=${project.key()},f=${flag.key()})}" th:text="'&larr; ' + ${flag.key()}">back</a></p>
+    <p><a th:href="@{/projects/{k}/flags/{f}(k=${project.key()},f=${flag.key()})}">&larr; <span th:text="${flag.key()}">flag</span></a></p>
     <h1>Test <span th:text="${flag.key()}">flag</span> for a user</h1>
     <p class="note bad" th:if="${error}" th:text="${error}"></p>
     <p class="muted">Shows what one user would get right now. It uses the same evaluation code as the applications.
