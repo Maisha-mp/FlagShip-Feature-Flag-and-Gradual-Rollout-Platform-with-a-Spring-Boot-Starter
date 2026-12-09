@@ -48,6 +48,15 @@ public class FlagShipProperties {
     /** Longest wait between push reconnect attempts. */
     private Duration pushRetryMax = Duration.ofSeconds(30);
 
+    /** Shared secret for sending usage data to the server. Without it, usage sending stays off. */
+    private String ingestToken;
+
+    /** Switch usage reporting (exposures and goals) on or off. */
+    private boolean usageEnabled = true;
+
+    /** How often the background sender flushes collected usage events. */
+    private Duration usageFlushInterval = Duration.ofSeconds(5);
+
     public boolean isEnabled() { return enabled; }
     public void setEnabled(boolean enabled) { this.enabled = enabled; }
 
@@ -86,4 +95,13 @@ public class FlagShipProperties {
 
     public Duration getPushRetryMax() { return pushRetryMax; }
     public void setPushRetryMax(Duration pushRetryMax) { this.pushRetryMax = pushRetryMax; }
+
+    public String getIngestToken() { return ingestToken; }
+    public void setIngestToken(String ingestToken) { this.ingestToken = ingestToken; }
+
+    public boolean isUsageEnabled() { return usageEnabled; }
+    public void setUsageEnabled(boolean usageEnabled) { this.usageEnabled = usageEnabled; }
+
+    public Duration getUsageFlushInterval() { return usageFlushInterval; }
+    public void setUsageFlushInterval(Duration usageFlushInterval) { this.usageFlushInterval = usageFlushInterval; }
 }

@@ -45,6 +45,11 @@ public class ApiAuthorization implements AuthorizationManager<RequestAuthorizati
             return new AuthorizationDecision(true);
         }
 
+        // Applications send usage events without logging in; UsageController checks the ingest token.
+        if (inProject && method.equals("POST") && rest.equals("/usage")) {
+            return new AuthorizationDecision(true);
+        }
+
         Authentication auth = supplier.get();
         if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
             return new AuthorizationDecision(false);

@@ -37,7 +37,7 @@ public class FlagShipEndpoint {
     public Map<String, Object> flagship() {
         Snapshot snapshot = store.current();
         SseChangeClient sse = push.getIfAvailable();
-        FlagClient flags = client.getIfAvailable();
+        FlagClient flags = unwrap(client.getIfAvailable());
 
         Map<String, Object> info = new LinkedHashMap<>();
         info.put("project", props.getProject());
@@ -54,6 +54,15 @@ public class FlagShipEndpoint {
         info.put("cacheEntries",
                 flags instanceof CachingFlagClient caching ? caching.cachedEntries() : null);
         return info;
+    }
+
+    /** Removes the usage wrapper (if any) so the cache underneath can be found. */
+    private static FlagClient unwrap(FlagClient client) {
+        FlagClient current = client;
+        while (current instanceof UsageTrackingFlagClient usage) {
+            current = usage.delegate();
+        }
+        return current;
     }
 
     /** Key and type of every loaded flag, sorted by key. Rules and users are not shown. */

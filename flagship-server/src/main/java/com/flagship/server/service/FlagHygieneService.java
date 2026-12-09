@@ -13,9 +13,11 @@ import com.flagship.server.repository.AppUserRepository;
 import com.flagship.server.repository.ConfigVersionRepository;
 import com.flagship.server.repository.FlagRepository;
 import com.flagship.server.repository.ProjectRepository;
+import com.flagship.server.repository.UsageExposureRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,18 +36,20 @@ public class FlagHygieneService {
     private final FlagRepository flags;
     private final ConfigVersionRepository versions;
     private final AppUserRepository users;
+    private final UsageExposureRepository exposures;
     private final ObjectMapper mapper;
     private final int unusedDays;
     private final int rolledOutDays;
 
     public FlagHygieneService(ProjectRepository projects, FlagRepository flags, ConfigVersionRepository versions,
-                              AppUserRepository users, ObjectMapper mapper,
+                              AppUserRepository users, UsageExposureRepository exposures, ObjectMapper mapper,
                               @Value("${flagship.stale.unused-days:30}") int unusedDays,
                               @Value("${flagship.stale.rolled-out-days:14}") int rolledOutDays) {
         this.projects = projects;
         this.flags = flags;
         this.versions = versions;
         this.users = users;
+        this.exposures = exposures;
         this.mapper = mapper;
         this.unusedDays = unusedDays;
         this.rolledOutDays = rolledOutDays;
@@ -102,11 +106,29 @@ public class FlagHygieneService {
     }
 
     /**
-     * When each flag was last evaluated by an application. Nothing reports this yet, so every flag
-     * counts as unused from the day it was created. The usage reports of the experiments step fill this in.
+     * When each flag was last seen by an application, in any environment, from the usage data.
+     * A flag with no exposures is missing from the map, so it counts as unused from its creation.
      */
     private Map<String, Instant> lastEvaluatedByFlag(String projectKey) {
-        return Map.of();
+        Map<String, Instant> out = new HashMap<>();
+        for (Object[] row : exposures.lastExposureByFlag(projectKey)) {
+            out.put((String) row[0], toInstant(row[1]));
+        }
+        return out;
+    }
+
+    /** The database may return the maximum time as any of these types, depending on the driver. */
+    private static Instant toInstant(Object value) {
+        if (value instanceof Instant i) {
+            return i;
+        }
+        if (value instanceof java.sql.Timestamp t) {
+            return t.toInstant();
+        }
+        if (value instanceof java.util.Date d) {
+            return d.toInstant();
+        }
+        throw new IllegalStateException("Unexpected time type from the database: " + value);
     }
 
     /**

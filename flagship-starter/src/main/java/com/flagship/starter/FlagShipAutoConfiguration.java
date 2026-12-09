@@ -16,8 +16,8 @@ import org.springframework.context.annotation.Configuration;
 /**
  * Loaded automatically by Spring Boot when this jar is on the classpath.
  * Creates the snapshot store, keeps it fresh (polling plus server push), and offers a
- * FlagClient, change listeners, the @FlagGuard annotation, the /actuator/flagship endpoint
- * and Micrometer metrics.
+ * FlagClient, change listeners, the @FlagGuard annotation, the /actuator/flagship endpoint,
+ * Micrometer metrics and (when an ingest token is set) usage reporting.
  */
 @AutoConfiguration
 @ConditionalOnProperty(prefix = "flagship", name = "enabled", havingValue = "true", matchIfMissing = true)
@@ -76,16 +76,22 @@ public class FlagShipAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public FlagClient flagShipClient(SnapshotStore store, SnapshotSynchronizer synchronizer,
-                                     FlagShipProperties props, FlagShipStats stats) {
+                                     FlagShipProperties props, FlagShipStats stats,
+                                     ObjectProvider<UsageRecorder> usage) {
         // The synchronizer parameter makes Spring start it first, so the first
         // download has already been tried before the client is handed out.
+        FlagClient client;
         if (props.getCacheSize() <= 0) {
-            return new DefaultFlagClient(store, stats);
+            client = new DefaultFlagClient(store, stats);
+        } else {
+            // With the cache on, the cache counts every evaluation (hits and misses),
+            // so the plain client inside it gets no stats (no double counting).
+            FlagClient plain = new DefaultFlagClient(store);
+            client = new CachingFlagClient(plain, store::current, props.getCacheSize(), stats);
         }
-        // With the cache on, the cache counts every evaluation (hits and misses),
-        // so the plain client inside it gets no stats (no double counting).
-        FlagClient plain = new DefaultFlagClient(store);
-        return new CachingFlagClient(plain, store::current, props.getCacheSize(), stats);
+        // Usage tracking goes OUTSIDE the cache, so cache hits are recorded as exposures too.
+        UsageRecorder recorder = usage.getIfAvailable();
+        return recorder == null ? client : new UsageTrackingFlagClient(client, recorder);
     }
 
     /** Who is the current user? The default says "anonymous"; an application can define its own bean. */
@@ -93,6 +99,30 @@ public class FlagShipAutoConfiguration {
     @ConditionalOnMissingBean
     public FlagContextProvider flagShipContextProvider() {
         return () -> EvaluationContext.builder("anonymous").build();
+    }
+
+    /** Only active when an ingest token is set. The recorder sends usage in the background. */
+    @Configuration(proxyBeanMethods = false)
+    @ConditionalOnProperty(prefix = "flagship", name = "ingest-token")
+    static class UsageConfiguration {
+
+        @Bean(destroyMethod = "close")
+        @ConditionalOnMissingBean
+        @ConditionalOnProperty(prefix = "flagship", name = "usage-enabled", havingValue = "true",
+                matchIfMissing = true)
+        UsageRecorder flagShipUsageRecorder(FlagShipProperties props) {
+            UsageSender sender = new UsageSender(
+                    props.getServerUrl(), props.getProject(), props.getEnvironment().name(),
+                    props.getIngestToken(), props.getRequestTimeout());
+            return new UsageRecorder(sender::send, props.getUsageFlushInterval());
+        }
+
+        /** Applications inject this and call goals.track("purchase", context). */
+        @Bean
+        @ConditionalOnMissingBean
+        GoalTracker flagShipGoalTracker(UsageRecorder recorder) {
+            return new GoalTracker(recorder);
+        }
     }
 
     /** Only active when AspectJ is on the classpath, so the starter also works without AOP. */
