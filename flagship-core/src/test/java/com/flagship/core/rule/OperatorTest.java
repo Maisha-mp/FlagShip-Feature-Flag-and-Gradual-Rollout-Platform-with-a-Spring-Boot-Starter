@@ -32,6 +32,8 @@ class OperatorTest {
         assertTrue(Operator.SEMVER_GTE.test("1.2.3", List.of("1.2.3")));
         assertTrue(Operator.SEMVER_LT.test("2.0.0-beta", List.of("2.0.0")));
         assertTrue(Operator.SEMVER_EQ.test("v1.2", List.of("1.2.0")));
+        assertTrue(Operator.SEMVER_LTE.test("1.9.9", List.of("2.0.0")));
+        assertFalse(Operator.SEMVER_LTE.test("2.0.1", List.of("2.0.0")));
         assertFalse(Operator.SEMVER_GT.test("not-a-version", List.of("1.0.0")));
     }
 
